@@ -1,0 +1,161 @@
+mod xor_mlp
+
+// Pure deterministic 2 -> 2 -> 1 Neural Network (MLP) for XOR
+// Uses rational softsign activation: act(z) = z / (1 + |z|), d_act(z) = 1 / (1 + |z|)^2
+// Zero transcendental exp() drift -> 100% bit-identical across Linux, macOS, and Windows!
+
+pub struct XorNet {
+    // Hidden neuron 1: w11*x1 + w12*x2 + b1
+    w11: f64,
+    w12: f64,
+    b1: f64,
+    // Hidden neuron 2: w21*x1 + w22*x2 + b2
+    w21: f64,
+    w22: f64,
+    b2: f64,
+    // Output neuron: v1*h1 + v2*h2 + bo
+    v1: f64,
+    v2: f64,
+    bo: f64,
+    epoch: i64,
+    loss: f64,
+}
+
+pub fn init_xor_net() -> XorNet {
+    return XorNet {
+        w11: 0.8,
+        w12: 0.7,
+        b1: -0.3,
+        w21: -0.7,
+        w22: -0.8,
+        b2: 1.1,
+        v1: 0.9,
+        v2: 0.9,
+        bo: -0.5,
+        epoch: 0,
+        loss: 0.0,
+    }
+}
+
+pub fn softsign(z: f64) -> f64 {
+    return z / (1.0 + f64_abs(z))
+}
+
+pub fn softsign_deriv(z: f64) -> f64 {
+    let d: f64 = 1.0 + f64_abs(z)
+    return 1.0 / (d * d)
+}
+
+pub fn xor_forward(n: XorNet, x1: f64, x2: f64) -> f64 {
+    let h1: f64 = softsign(n.w11 * x1 + n.w12 * x2 + n.b1)
+    let h2: f64 = softsign(n.w21 * x1 + n.w22 * x2 + n.b2)
+    return n.v1 * h1 + n.v2 * h2 + n.bo
+}
+
+pub fn xor_sample_step(n: XorNet, x1: f64, x2: f64, target: f64, lr: f64) -> XorNet
+    pre lr > 0.0 && lr <= 0.5
+{
+    let z1: f64 = n.w11 * x1 + n.w12 * x2 + n.b1
+    let z2: f64 = n.w21 * x1 + n.w22 * x2 + n.b2
+    let h1: f64 = softsign(z1)
+    let h2: f64 = softsign(z2)
+    let pred: f64 = n.v1 * h1 + n.v2 * h2 + n.bo
+    let err: f64 = pred - target
+
+    let dv1: f64 = err * h1
+    let dv2: f64 = err * h2
+    let dbo: f64 = err
+
+    let dz1: f64 = err * n.v1 * softsign_deriv(z1)
+    let dz2: f64 = err * n.v2 * softsign_deriv(z2)
+
+    return XorNet {
+        w11: n.w11 - lr * dz1 * x1,
+        w12: n.w12 - lr * dz1 * x2,
+        b1: n.b1 - lr * dz1,
+        w21: n.w21 - lr * dz2 * x1,
+        w22: n.w22 - lr * dz2 * x2,
+        b2: n.b2 - lr * dz2,
+        v1: n.v1 - lr * dv1,
+        v2: n.v2 - lr * dv2,
+        bo: n.bo - lr * dbo,
+        epoch: n.epoch,
+        loss: n.loss + err * err,
+    }
+}
+
+pub fn xor_train(epochs: i64, lr: f64) -> XorNet
+    pre epochs >= 1 && lr > 0.0 && lr <= 0.5
+    post (out) => out.epoch == epochs && out.loss >= 0.0
+{
+    let mut n: XorNet = init_xor_net()
+    let mut ep: i64 = 0
+    while ep < epochs {
+        n = XorNet {
+            w11: n.w11, w12: n.w12, b1: n.b1,
+            w21: n.w21, w22: n.w22, b2: n.b2,
+            v1: n.v1, v2: n.v2, bo: n.bo,
+            epoch: ep,
+            loss: 0.0,
+        }
+        n = xor_sample_step(n, 0.0, 0.0, 0.0, lr)
+        n = xor_sample_step(n, 0.0, 1.0, 1.0, lr)
+        n = xor_sample_step(n, 1.0, 0.0, 1.0, lr)
+        n = xor_sample_step(n, 1.0, 1.0, 0.0, lr)
+        ep = ep + 1
+    }
+    return XorNet {
+        w11: n.w11, w12: n.w12, b1: n.b1,
+        w21: n.w21, w22: n.w22, b2: n.b2,
+        v1: n.v1, v2: n.v2, bo: n.bo,
+        epoch: epochs,
+        loss: n.loss,
+    }
+}
+
+pub fn xor_checkpoint_hash(n: XorNet) -> str {
+    let s1: str = str_concat("kala-xor-v1|ep=", i64_to_str(n.epoch))
+    let s2: str = str_concat(s1, "|v1=")
+    let s3: str = str_concat(s2, f64_to_str(n.v1))
+    let s4: str = str_concat(s3, "|v2=")
+    let s5: str = str_concat(s4, f64_to_str(n.v2))
+    let s6: str = str_concat(s5, "|loss=")
+    let payload: str = str_concat(s6, f64_to_str(n.loss))
+    return crypto_bytes_to_hex(crypto_blake2b(payload))
+}
+
+pub fn test_xor_mlp_learns_all_4_points() -> unit {
+    let net: XorNet = xor_train(600, 0.15)
+    assert(net.loss < 0.02)
+    assert(xor_forward(net, 0.0, 0.0) < 0.2)
+    assert(xor_forward(net, 0.0, 1.0) > 0.8)
+    assert(xor_forward(net, 1.0, 0.0) > 0.8)
+    assert(xor_forward(net, 1.0, 1.0) < 0.2)
+    // Deterministic replay produces identical BLAKE2b-256 checkpoint hash
+    let h1: str = xor_checkpoint_hash(net)
+    let h2: str = xor_checkpoint_hash(xor_train(600, 0.15))
+    assert(ct_eq(h1, h2))
+}
+
+fn main() -> i64
+    uses [IO, Clock]
+{
+    let t0: i64 = clock_now_ms()
+    let mut net: XorNet = init_xor_net()
+    let mut r: i64 = 0
+    while r < 200 {
+        net = xor_train(600, 0.15)
+        r = r + 1
+    }
+    let t1: i64 = clock_now_ms()
+    let hash: str = xor_checkpoint_hash(net)
+    print("=== Kala 2-Layer Neural Network (XOR, Pure Deterministic Yant) ===")
+    print(str_concat("final_loss:   ", f64_to_str(net.loss)))
+    print(str_concat("XOR(0,0) ->   ", f64_to_str(xor_forward(net, 0.0, 0.0))))
+    print(str_concat("XOR(0,1) ->   ", f64_to_str(xor_forward(net, 0.0, 1.0))))
+    print(str_concat("XOR(1,0) ->   ", f64_to_str(xor_forward(net, 1.0, 0.0))))
+    print(str_concat("XOR(1,1) ->   ", f64_to_str(xor_forward(net, 1.0, 1.0))))
+    print(str_concat("blake2b_256:  ", hash))
+    print(str_concat("200x600_ms:   ", i64_to_str(t1 - t0)))
+    return 0
+}

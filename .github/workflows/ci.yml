@@ -22,7 +22,9 @@ jobs:
           yant check --manifest yant.toml
           yant audit src/kala.yant | grep "pure module"
       - name: Run Kala unit tests
-        run: yant test --ai src/kala.yant
+        run: |
+          yant test --ai src/kala.yant
+          yant test --ai src/xor_mlp.yant
       - name: Run verifiable proof demo & benchmark
         run: |
           yant build --release --manifest yant.toml -o /tmp/kala_linear

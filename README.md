@@ -27,7 +27,9 @@
 
 ---
 
-## Live Output (`y = 2x + 1`)
+## Live Output
+
+### 1. Verifiable Linear Regression (`y = 2x + 1`, `src/main.yant`)
 
 ```text
 === Kala Verifiable ML Proof (y = 2x + 1) ===
@@ -41,6 +43,22 @@ replay_match:   true
 tamper_pass:    false
 100k_x20_ms:    63
 ```
+
+### 2. 2-Layer Neural Network (`XOR`, `src/xor_mlp.yant`)
+Pure deterministic `2 -> 2 -> 1` MLP using rational softsign activation (`z / (1 + |z|)` — zero transcendental `exp()` cross-OS rounding drift):
+
+```text
+=== Kala 2-Layer Neural Network (XOR, Pure Deterministic Yant) ===
+final_loss:   1.49103236570078e-19
+XOR(0,0) ->   1.93164706452364e-10
+XOR(0,1) ->   0.999999999889934
+XOR(1,0) ->   0.999999999815366
+XOR(1,1) ->   1.0298206731818e-10
+blake2b_256:  cb6537645ab684ded7a5a14294f4ebfb1146ae6a522aae96c7948eeadac2d326
+200x600_ms:   11
+```
+
+**55 microseconds** for a full 600-epoch Neural Network training run in compiled C99 `-O3` with runtime `pre`/`post` contracts enabled!
 
 ## CPU Benchmark (20 Linear SGD Steps, Median)
 
