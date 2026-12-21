@@ -137,3 +137,41 @@ pub fn test_deterministic_replay() -> unit {
     let cp: Checkpoint = checkpoint_seal(trained)
     assert(replay_verify_y2x1(25, 0.25, cp.blake2b_hex))
 }
+
+// Pure integer contract function formally verifiable via `yant prove --emit-smt2`
+pub fn clamp_epoch(epoch: i64, max_epochs: i64) -> i64
+    pre max_epochs >= 1
+    post (out) => out >= 0 && out <= max_epochs
+{
+    if epoch < 0 { return 0 }
+    if epoch > max_epochs { return max_epochs }
+    return epoch
+}
+
+// Wrap a binary classifier score (in [0.0, 1.0]) as probabilistic uncertain[i64]
+pub fn classify_prediction(score: f64) -> uncertain[i64] {
+    if score >= 0.5 {
+        return uncertain(1, score)
+    }
+    return uncertain(0, 1.0 - score)
+}
+
+pub fn test_clamp_epoch_contract() -> unit {
+    assert(clamp_epoch(-5, 100) == 0)
+    assert(clamp_epoch(42, 100) == 42)
+    assert(clamp_epoch(999, 100) == 100)
+}
+
+pub fn test_uncertain_prediction_settle() -> unit {
+    let sure: uncertain[i64] = classify_prediction(0.92)
+    let unsure: uncertain[i64] = classify_prediction(0.55)
+    assert(confidence_of(sure) > 0.9)
+    match settle(sure, 0.85) {
+        Some(cls) => { assert(cls == 1) }
+        None => { assert(false) }
+    }
+    match settle(unsure, 0.85) {
+        Some(_) => { assert(false) }
+        None => { assert(true) }
+    }
+}

@@ -77,7 +77,7 @@ python3 bench/bench_linear.py ./kala_linear
 
 ## Quick Start
 
-Requires [`yant`](https://github.com/yantna/yant/releases/latest) (`v2.4.0+`) and a C99 compiler (`cc`, `clang`, `gcc`, or `zig cc`).
+Requires [`yant`](https://github.com/yantna/yant/releases/latest) (`v2.5.1+`) and a C99 compiler (`cc`, `clang`, `gcc`, or `zig cc`).
 
 ```sh
 # 1. Verify types, contracts, and zero-network/zero-shell policy (yant.toml)
@@ -89,8 +89,12 @@ yant audit src/kala.yant
 # 3. Run built-in convergence, tamper-detection, and deterministic replay tests
 yant test --ai src/kala.yant
 
-# 4. Run the full verifiable linear proof demo
-yant run --manifest yant.toml
+# 4. Formally emit SMT-LIB2 proof obligations for pure integer contracts (`clamp_epoch`)
+yant prove --emit-smt2 src/kala.yant
+
+# 5. Run the full verifiable linear proof demo (optionally record/replay capability trace)
+yant run --record kala.ytrace --manifest yant.toml
+yant replay kala.ytrace --manifest yant.toml
 ```
 
 ### Use with an AI Coding Agent

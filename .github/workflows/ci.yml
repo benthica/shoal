@@ -17,10 +17,11 @@ jobs:
           git clone --depth 1 https://github.com/yantna/yant.git /tmp/yant
           cargo build --manifest-path /tmp/yant/Cargo.toml --release --locked
           echo "/tmp/yant/target/release" >> "$GITHUB_PATH"
-      - name: Check manifest policy & 10% pure audit
+      - name: Check manifest policy, formal proof & 10% pure audit
         run: |
           yant check --manifest yant.toml
           yant audit src/kala.yant | grep "pure module"
+          yant prove --emit-smt2 src/kala.yant
       - name: Run Kala unit tests
         run: |
           yant test --ai src/kala.yant
