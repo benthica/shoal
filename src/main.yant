@@ -1,0 +1,51 @@
+mod main
+
+import kala
+
+fn bool_to_str(b: bool) -> str {
+    if b {
+        return "true"
+    }
+    return "false"
+}
+
+fn main() -> i64
+    uses [IO, Clock]
+{
+    let m0: LinearModel = init_linear()
+    let loss0: f64 = squared_error_pair(m0, 0.0, 1.0, 1.0, 3.0)
+
+    // 1. Train y = 2x + 1 with contract-checked pure SGD (uses [])
+    let t0: i64 = clock_now_ms()
+    let mut last: LinearModel = m0
+    let mut r: i64 = 0
+    while r < 100000 {
+        last = train_linear_y2x1(20, 0.25)
+        r = r + 1
+    }
+    let t1: i64 = clock_now_ms()
+
+    // 2. Seal tamper-proof RFC 7693 BLAKE2b-256 checkpoint
+    let cp: Checkpoint = checkpoint_seal(last)
+    let valid_ok: bool = checkpoint_verify(cp)
+    let replay_ok: bool = replay_verify_y2x1(20, 0.25, cp.blake2b_hex)
+
+    // 3. Tamper 1 character -> caught immediately
+    let tampered: Checkpoint = Checkpoint {
+        payload: str_replace(cp.payload, "step=20", "step=21"),
+        blake2b_hex: cp.blake2b_hex,
+    }
+    let tamper_ok: bool = checkpoint_verify(tampered)
+
+    print("=== Kala Verifiable ML Proof (y = 2x + 1) ===")
+    print(str_concat("initial_loss:   ", f64_to_str(loss0)))
+    print(str_concat("final_loss:     ", f64_to_str(last.loss)))
+    print(str_concat("weight_w:       ", f64_to_str(last.w)))
+    print(str_concat("bias_b:         ", f64_to_str(last.b)))
+    print(str_concat("blake2b_256:    ", cp.blake2b_hex))
+    print(str_concat("verified:       ", bool_to_str(valid_ok)))
+    print(str_concat("replay_match:   ", bool_to_str(replay_ok)))
+    print(str_concat("tamper_pass:    ", bool_to_str(tamper_ok)))
+    print(str_concat("100k_x20_ms:    ", i64_to_str(t1 - t0)))
+    return 0
+}

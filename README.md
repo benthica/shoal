@@ -1,0 +1,85 @@
+<p align="center">
+  <img src="assets/kala_logo.jpg" width="112" height="112" alt="Kala — Pixel Wheel of Time logo">
+</p>
+
+<h1 align="center">Kala</h1>
+
+<p align="center">
+  <strong>Deterministic, verifiable machine learning in <a href="https://github.com/yantna/yant">Yant</a> — with contract-checked SGD updates and BLAKE2b-256 tamper-proof checkpoints.</strong>
+</p>
+
+<p align="center">
+  <a href="src/kala.yant">Core Engine</a> ·
+  <a href="src/main.yant">Verifiable Proof Demo</a> ·
+  <a href="bench/bench_linear.py">CPU Benchmark</a> ·
+  <a href=".agents/skills/kala/SKILL.md">AI Agent Skill</a> ·
+  <a href="https://github.com/yantna/yant">Yant Compiler</a>
+</p>
+
+---
+
+## Why Kala?
+
+- **Pure Deterministic Math Core (`uses []`):** `yant audit src/kala.yant` proves `capabilities: [none — pure module]`. Training loops cannot touch `Clock`, `Crypto.Rng`, `Net.*`, `FS.*`, or `Proc` — guaranteeing bit-identical replay across Linux, macOS, and Windows.
+- **Contract-Checked Training Steps (`pre` / `post`):** Every SGD update enforces learning-rate bounds, exact step progression, and non-negative loss (`pre lr > 0.0 && lr <= 0.5`, `post (out) => out.step == m.step + 1 && out.loss >= 0.0`).
+- **Tamper-Proof Checkpoints (RFC 7693 BLAKE2b-256 + Constant-Time `ct_eq`):** Seal trained weights into a verifiable checkpoint; changing even a single character or bit is rejected immediately.
+- **Compiled C99 `-O3` Speed:** Zero Python interpreter overhead inside the training loop.
+
+---
+
+## Live Output (`y = 2x + 1`)
+
+```text
+=== Kala Verifiable ML Proof (y = 2x + 1) ===
+initial_loss:   10
+final_loss:     0.00263363453573006
+weight_w:       1.86564525045196
+bias_b:         1.08303580045776
+blake2b_256:    f54d2e27bfe505672c04b154d160176da0c7914ca4bc77fb0c82fe0d7f651849
+verified:       true
+replay_match:   true
+tamper_pass:    false
+100k_x20_ms:    63
+```
+
+## CPU Benchmark (20 Linear SGD Steps, Median)
+
+| Engine | Median Time / 20-Step Run | Relative Speed |
+| :--- | :---: | :---: |
+| **Kala (`yant build --release`, C99 `-O3` + contracts)** | **0.50 µs** | **7.4x faster** |
+| Pure Python 3 | 3.71 µs | 1.0x |
+
+Reproduce locally:
+```sh
+yant build --release --manifest yant.toml -o kala_linear
+python3 bench/bench_linear.py ./kala_linear
+```
+
+---
+
+## Quick Start
+
+Requires [`yant`](https://github.com/yantna/yant/releases/latest) (`v2.4.0+`) and a C99 compiler (`cc`, `clang`, `gcc`, or `zig cc`).
+
+```sh
+# 1. Verify types, contracts, and zero-network/zero-shell policy (yant.toml)
+yant check --manifest yant.toml
+
+# 2. 10% human audit — confirm src/kala.yant is 100% pure
+yant audit src/kala.yant
+
+# 3. Run built-in convergence, tamper-detection, and deterministic replay tests
+yant test --ai src/kala.yant
+
+# 4. Run the full verifiable linear proof demo
+yant run --manifest yant.toml
+```
+
+### Use with an AI Coding Agent
+
+Point your coding agent at [`.agents/skills/kala/SKILL.md`](.agents/skills/kala/SKILL.md):
+> Use the Kala skill from `https://github.com/yantna/kala` to train a deterministic linear model, verify its BLAKE2b checkpoint, and demonstrate tamper rejection.
+
+## License
+
+MIT

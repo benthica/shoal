@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify-kala:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build Yant compiler from yantna/yant
+        run: |
+          git clone --depth 1 https://github.com/yantna/yant.git /tmp/yant
+          cargo build --manifest-path /tmp/yant/Cargo.toml --release --locked
+          echo "/tmp/yant/target/release" >> "$GITHUB_PATH"
+      - name: Check manifest policy & 10% pure audit
+        run: |
+          yant check --manifest yant.toml
+          yant audit src/kala.yant | grep "pure module"
+      - name: Run Kala unit tests
+        run: yant test --ai src/kala.yant
+      - name: Run verifiable proof demo & benchmark
+        run: |
+          yant build --release --manifest yant.toml -o /tmp/kala_linear
+          /tmp/kala_linear
+          python3 bench/bench_linear.py /tmp/kala_linear
