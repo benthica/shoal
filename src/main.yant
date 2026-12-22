@@ -1,6 +1,7 @@
 mod main
 
 import kala
+import edge_mlp
 
 fn bool_to_str(b: bool) -> str {
     if b {
@@ -10,7 +11,7 @@ fn bool_to_str(b: bool) -> str {
 }
 
 fn main() -> i64
-    uses [IO, Clock]
+    uses [IO, Clock, Crypto.Rng]
 {
     let m0: LinearModel = init_linear()
     let loss0: f64 = squared_error_pair(m0, 0.0, 1.0, 1.0, 3.0)
@@ -47,5 +48,27 @@ fn main() -> i64
     print(str_concat("replay_match:   ", bool_to_str(replay_ok)))
     print(str_concat("tamper_pass:    ", bool_to_str(tamper_ok)))
     print(str_concat("100k_x20_ms:    ", i64_to_str(t1 - t0)))
+
+    // 4. Deterministic Edge MLP (static-shape tensor[f32, ...]) + ML-DSA-65 checkpoint signature
+    let em: TinyMlp = edge_init_mlp()
+    let edge_payload: str = edge_infer_batch(em)
+    let edge_seal: str = edge_seal_blake2b(edge_payload)
+    let kp: MlDsa65KeyPair = crypto_mldsa65_keygen()
+    let mut sig_valid: bool = false
+    let mut sig_tamper: bool = false
+    match crypto_mldsa65_sign(kp.private_key, edge_payload) {
+        Ok(sig) => {
+            sig_valid = crypto_mldsa65_verify(kp.public_key, edge_payload, sig)
+            sig_tamper = crypto_mldsa65_verify(kp.public_key, str_replace(edge_payload, "0,1,1,0", "0,1,1,1"), sig)
+        }
+        Err(e) => {
+            print(str_concat("mldsa65_error:  ", e))
+        }
+    }
+    print("=== Kala v0.2 Deterministic Edge MLP (tensor[f32] + ML-DSA-65) ===")
+    print(str_concat("edge_xor:       ", edge_payload))
+    print(str_concat("edge_blake2b:   ", edge_seal))
+    print(str_concat("mldsa65_valid:  ", bool_to_str(sig_valid)))
+    print(str_concat("mldsa65_tamper: ", bool_to_str(sig_tamper)))
     return 0
 }
