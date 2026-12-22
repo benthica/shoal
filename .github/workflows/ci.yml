@@ -21,13 +21,19 @@ jobs:
         run: |
           yant check --manifest yant.toml
           yant audit src/kala.yant | grep "pure module"
+          yant audit src/edge_mlp.yant | grep "pure module"
           yant prove --emit-smt2 src/kala.yant
+          yant prove --emit-smt2 src/edge_mlp.yant
       - name: Run Kala unit tests
         run: |
           yant test --ai src/kala.yant
           yant test --ai src/xor_mlp.yant
+          yant test --ai src/edge_mlp.yant
       - name: Run verifiable proof demo & benchmark
         run: |
           yant build --release --manifest yant.toml -o /tmp/kala_linear
-          /tmp/kala_linear
+          /tmp/kala_linear | tee /tmp/kala_out.txt
+          grep "edge_xor:       arch=2-4-1;f32;xor=0,1,1,0" /tmp/kala_out.txt
+          grep "mldsa65_valid:  true" /tmp/kala_out.txt
+          grep "mldsa65_tamper: false" /tmp/kala_out.txt
           python3 bench/bench_linear.py /tmp/kala_linear

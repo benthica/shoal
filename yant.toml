@@ -1,10 +1,10 @@
 [package]
 name = "kala"
-version = "0.1.0"
+version = "0.2.0"
 entry = "src/main.yant"
 
 [policy]
-allow = ["IO", "Clock"]
+allow = ["IO", "Clock", "Crypto.Rng"]
 deny = ["Net.Http", "Net.Https", "Proc", "FFI", "FS.Write"]
 
 [fuzz]
