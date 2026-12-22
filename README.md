@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/kala_logo.jpg" width="112" height="112" alt="Kala — Pixel Wheel of Time logo">
+  <img src="assets/kala_banner.jpg" width="100%" alt="Kala — Deterministic, Verifiable ML in Yant">
 </p>
 
 <h1 align="center">Kala</h1>
