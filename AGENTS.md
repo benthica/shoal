@@ -12,7 +12,7 @@
 3. **Contract-checked training & tamper-proof checkpoints**:
    - Preserve `pre`/`post` contracts on SGD steps (learning-rate bounds, step progression, non-negative loss).
    - Verify checkpoints with RFC 7693 BLAKE2b-256 and constant-time comparison (`ct_eq`).
-4. **Preserve visual assets**: Keep `assets/kala_banner.jpg` as the `README.md` hero banner (21:9, 16-bit pixel art) and retain `assets/kala_logo.jpg` for square icon usage.
+4. **Preserve visual assets**: Keep `assets/kala_banner.jpg` as the `README.md` hero banner (21:9, Capability Keystone blueprint) and retain `assets/kala_logo.jpg` for square icon usage.
 
 ## Module Map
 
