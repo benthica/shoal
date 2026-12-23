@@ -6,34 +6,78 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  verify-kala:
+  verify-shoal:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1"
+      UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Build Yant compiler from benthica/yant
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/naga
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+          key: ${{ runner.os }}-naga-z3-tools-v1
+      - name: Install z3 & naga-cli
         run: |
-          git clone --depth 1 https://github.com/benthica/yant.git /tmp/yant
-          cargo build --manifest-path /tmp/yant/Cargo.toml --release --locked
-          echo "/tmp/yant/target/release" >> "$GITHUB_PATH"
-      - name: Check manifest policy, formal proof & 10% pure audit
+          sudo apt-get update && sudo apt-get install -y z3
+          if ! command -v naga >/dev/null 2>&1; then
+            cargo install naga-cli --locked
+          fi
+          z3 --version
+          naga --version
+      - name: Build Isurus compiler from benthica/isurus
         run: |
-          yant check --manifest yant.toml
-          yant audit src/kala.yant | grep "pure module"
-          yant audit src/edge_mlp.yant | grep "pure module"
-          yant prove --emit-smt2 src/kala.yant
-          yant prove --emit-smt2 src/edge_mlp.yant
-      - name: Run Kala unit tests
+          git clone --depth 1 https://github.com/benthica/isurus.git /tmp/isurus
+          cargo build --manifest-path /tmp/isurus/Cargo.toml --release --locked
+          echo "/tmp/isurus/target/release" >> "$GITHUB_PATH"
+      - name: Validate WGSL shaders with naga
         run: |
-          yant test --ai src/kala.yant
-          yant test --ai src/xor_mlp.yant
-          yant test --ai src/edge_mlp.yant
-      - name: Run verifiable proof demo & benchmark
+          for f in wgsl/*.wgsl; do
+            echo "Validating $f..."
+            naga "$f"
+          done
+      - name: Check manifest policy, formal proof & pure audit
         run: |
-          yant build --release --manifest yant.toml -o /tmp/kala_linear
-          /tmp/kala_linear | tee /tmp/kala_out.txt
-          grep "edge_xor:       arch=2-4-1;f32;xor=0,1,1,0" /tmp/kala_out.txt
-          grep "mldsa65_valid:  true" /tmp/kala_out.txt
-          grep "mldsa65_tamper: false" /tmp/kala_out.txt
-          python3 bench/bench_linear.py /tmp/kala_linear
+          isurus check --manifest isurus.toml
+          isurus check src/gpu_kernels.isr
+          isurus audit src/shoal.isr | grep "pure module"
+          isurus audit src/edge_mlp.isr | grep "pure module"
+          isurus audit src/gpu_kernels.isr | grep "pure module"
+          isurus prove --emit-smt2 src/shoal.isr
+          isurus prove --emit-smt2 src/edge_mlp.isr
+          isurus prove --emit-smt2 src/gpu_kernels.isr
+      - name: Run Shoal unit tests
+        run: |
+          isurus test --ai src/shoal.isr
+          isurus test --ai src/xor_mlp.isr
+          isurus test --ai src/edge_mlp.isr
+          isurus test --ai src/gpu_kernels.isr
+      - name: Verify gpu_kernels.isr C99 emission under ASan/UBSan/LSan
+        run: |
+          isurus emit-c src/gpu_kernels.isr > /tmp/gpu_kernels.c
+          cc -std=c99 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined,leak -c /tmp/gpu_kernels.c -o /tmp/gpu_kernels.o
+          python3 - << 'PY'
+          import subprocess, pathlib
+          nm_out = subprocess.check_output(["nm", "/tmp/gpu_kernels.o"], text=True)
+          fns = [line.split()[2] for line in nm_out.splitlines() if len(line.split()) == 3 and line.split()[1] == "T" and "test_" in line.split()[2]]
+          code = "#include <stdio.h>\n" + "".join(f"void {f}(void);\n" for f in fns)
+          code += "int main(void) {\n" + "".join(f'    {f}(); printf("[PASS] {f}\\n");\n' for f in fns) + "    return 0;\n}\n"
+          pathlib.Path("/tmp/gpu_driver.c").write_text(code)
+          PY
+          cc -std=c99 -Wall -Wextra -Werror -O2 -fsanitize=address,undefined,leak /tmp/gpu_kernels.o /tmp/gpu_driver.c -lm -o /tmp/gpu_exec
+          /tmp/gpu_exec
+      - name: Verify deterministic WGSL parity
+        run: python3 bench/verify_wgsl_parity.py
