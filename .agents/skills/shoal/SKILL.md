@@ -1,11 +1,11 @@
 ---
 name: shoal
-description: Build, verify, tamper-check, and benchmark deterministic ML training loops using Shoal (github.com/__ORG_ISURUSNA__/shoal) written in Isurus.
+description: Build, verify, tamper-check, and benchmark deterministic ML training loops using Shoal (github.com/benthica/shoal) written in Isurus.
 ---
 
 # Shoal AI Agent Skill
 
-**Shoal** (`github.com/__ORG_ISURUSNA__/shoal`) is a deterministic, verifiable machine learning framework written in **Isurus** (`github.com/__ORG_ISURUSNA__/isurus`).
+**Shoal** (`github.com/benthica/shoal`) is a deterministic, verifiable machine learning framework written in **Isurus** (`github.com/benthica/isurus`).
 
 ## Quick Commands
 

@@ -1,6 +1,6 @@
 # AGENTS.md — Working Guide for AI Agents on `shoal`
 
-`shoal` is a deterministic, verifiable machine learning framework written in **[Isurus](https://github.com/__ORG_ISURUSNA__/isurus)** with pure `uses []` math kernels, contract-checked SGD updates (`pre`/`post`), and RFC 7693 BLAKE2b-256 tamper-proof checkpoints compiled to C99 `-O3`.
+`shoal` is a deterministic, verifiable machine learning framework written in **[Isurus](https://github.com/benthica/isurus)** with pure `uses []` math kernels, contract-checked SGD updates (`pre`/`post`), and RFC 7693 BLAKE2b-256 tamper-proof checkpoints compiled to C99 `-O3`.
 
 ## Core Invariants (Never Violate)
 
