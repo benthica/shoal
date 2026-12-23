@@ -31,7 +31,7 @@
   <rect x="64" y="54" width="32" height="32" rx="6" fill="#D97248"/>
   <rect x="74" y="64" width="12" height="12" fill="#FAF6F0"/>
   <text x="108" y="78" fill="#FAF6F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="22" font-weight="700">kala</text>
-  <text x="176" y="78" fill="#8C837E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18">by yantna</text>
+  <text x="176" y="78" fill="#8C837E" font-family="ui-sans-serif, system-ui, sans-serif" font-size="18">by benthica</text>
 
   <rect x="1028" y="54" width="108" height="32" rx="6" fill="#1C1917" stroke="#D97248" stroke-width="1.2"/>
   <text x="1082" y="76" text-anchor="middle" fill="#FAF6F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="700">Yant v2.5</text>
@@ -78,5 +78,5 @@
   </g>
 
   <!-- Footer -->
-  <text x="64" y="590" fill="#6B6460" font-family="ui-monospace, monospace" font-size="15">github.com/yantna/yant  ·  github.com/yantna/kala  ·  brew install yantna/tap/yant</text>
+  <text x="64" y="590" fill="#6B6460" font-family="ui-monospace, monospace" font-size="15">github.com/benthica/yant  ·  github.com/benthica/kala  ·  brew install benthica/tap/yant</text>
 </svg>
