@@ -1,4 +1,0 @@
-mod kala_lib
-
-import src/kala
-import src/xor_mlp

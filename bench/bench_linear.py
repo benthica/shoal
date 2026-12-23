@@ -28,7 +28,7 @@ def bench_python(rounds: int = 18, inner: int = 1000) -> float:
     return statistics.median(samples)
 
 
-def bench_kala_bin(bin_path: str, rounds: int = 7) -> float:
+def bench_shoal_bin(bin_path: str, rounds: int = 7) -> float:
     samples = []
     for _ in range(rounds):
         res = subprocess.run([bin_path], capture_output=True, text=True, check=True)
@@ -44,7 +44,7 @@ if __name__ == "__main__":
     py_us = bench_python()
     print(f"Pure Python (20 linear SGD steps): {py_us:.2f} us/run")
     if len(sys.argv) > 1:
-        kala_us = bench_kala_bin(sys.argv[1])
-        print(f"Kala C99 -O3 (20 linear SGD steps, incl. process overhead): {kala_us:.2f} us/run")
-        if kala_us > 0:
-            print(f"Speedup vs Python: {py_us / kala_us:.1f}x")
+        shoal_us = bench_shoal_bin(sys.argv[1])
+        print(f"Shoal C99 -O3 (20 linear SGD steps, incl. process overhead): {shoal_us:.2f} us/run")
+        if shoal_us > 0:
+            print(f"Speedup vs Python: {py_us / shoal_us:.1f}x")

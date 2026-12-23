@@ -1,6 +1,6 @@
 mod edge_mlp
 
-// Pure deterministic Tiny MLP (2 -> 4 -> 1) using Yant v2.7 static-shape
+// Pure deterministic Tiny MLP (2 -> 4 -> 1) using Isurus v2.7 static-shape
 // `tensor[f32, ...]` operations (`matvec`, `add`, `relu`).
 // Zero side effects (`uses []`) -> bit-identical results across Linux/macOS/Windows.
 

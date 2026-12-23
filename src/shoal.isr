@@ -1,4 +1,4 @@
-mod kala
+mod shoal
 
 pub struct LinearModel {
     w: f64,
@@ -75,7 +75,7 @@ pub fn train_linear_y2x1(steps: i64, lr: f64) -> LinearModel
 }
 
 pub fn checkpoint_serialize(m: LinearModel) -> str {
-    let p1: str = str_concat("kala-v1|step=", i64_to_str(m.step))
+    let p1: str = str_concat("shoal-v1|step=", i64_to_str(m.step))
     let p2: str = str_concat(p1, "|w=")
     let p3: str = str_concat(p2, f64_to_str(m.w))
     let p4: str = str_concat(p3, "|b=")
@@ -138,7 +138,7 @@ pub fn test_deterministic_replay() -> unit {
     assert(replay_verify_y2x1(25, 0.25, cp.blake2b_hex))
 }
 
-// Pure integer contract function formally verifiable via `yant prove --emit-smt2`
+// Pure integer contract function formally verifiable via `isurus prove --emit-smt2`
 pub fn clamp_epoch(epoch: i64, max_epochs: i64) -> i64
     pre max_epochs >= 1
     post (out) => out >= 0 && out <= max_epochs

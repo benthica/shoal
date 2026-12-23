@@ -114,7 +114,7 @@ pub fn xor_train(epochs: i64, lr: f64) -> XorNet
 }
 
 pub fn xor_checkpoint_hash(n: XorNet) -> str {
-    let s1: str = str_concat("kala-xor-v1|ep=", i64_to_str(n.epoch))
+    let s1: str = str_concat("shoal-xor-v1|ep=", i64_to_str(n.epoch))
     let s2: str = str_concat(s1, "|v1=")
     let s3: str = str_concat(s2, f64_to_str(n.v1))
     let s4: str = str_concat(s3, "|v2=")
@@ -149,7 +149,7 @@ fn main() -> i64
     }
     let t1: i64 = clock_now_ms()
     let hash: str = xor_checkpoint_hash(net)
-    print("=== Kala 2-Layer Neural Network (XOR, Pure Deterministic Yant) ===")
+    print("=== Shoal 2-Layer Neural Network (XOR, Pure Deterministic Isurus) ===")
     print(str_concat("final_loss:   ", f64_to_str(net.loss)))
     print(str_concat("XOR(0,0) ->   ", f64_to_str(xor_forward(net, 0.0, 0.0))))
     print(str_concat("XOR(0,1) ->   ", f64_to_str(xor_forward(net, 0.0, 1.0))))

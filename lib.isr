@@ -1,0 +1,4 @@
+mod shoal_lib
+
+import src/shoal
+import src/xor_mlp
