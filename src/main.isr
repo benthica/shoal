@@ -1,6 +1,6 @@
 mod main
 
-import kala
+import shoal
 import edge_mlp
 
 fn bool_to_str(b: bool) -> str {
@@ -38,7 +38,7 @@ fn main() -> i64
     }
     let tamper_ok: bool = checkpoint_verify(tampered)
 
-    print("=== Kala Verifiable ML Proof (y = 2x + 1) ===")
+    print("=== Shoal Verifiable ML Proof (y = 2x + 1) ===")
     print(str_concat("initial_loss:   ", f64_to_str(loss0)))
     print(str_concat("final_loss:     ", f64_to_str(last.loss)))
     print(str_concat("weight_w:       ", f64_to_str(last.w)))
@@ -65,7 +65,7 @@ fn main() -> i64
             print(str_concat("mldsa65_error:  ", e))
         }
     }
-    print("=== Kala v0.2 Deterministic Edge MLP (tensor[f32] + ML-DSA-65) ===")
+    print("=== Shoal v0.2 Deterministic Edge MLP (tensor[f32] + ML-DSA-65) ===")
     print(str_concat("edge_xor:       ", edge_payload))
     print(str_concat("edge_blake2b:   ", edge_seal))
     print(str_concat("mldsa65_valid:  ", bool_to_str(sig_valid)))
