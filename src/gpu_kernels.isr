@@ -1,0 +1,182 @@
+mod gpu_kernels
+
+// Track 3: Pure deterministic GPU / Verifiable Tensor Kernels for benthica/shoal.
+// Zero side effects (`uses []`) -> bit-identical replay across Linux/macOS/Windows.
+// No transcendental libm calls (`exp`, `sqrt`, `pow`): uses only IEEE-754 `+`, `-`, `*`, `/`
+// with fixed sequential accumulation order to match reference WebGPU WGSL shaders.
+
+pub struct MatmulDims {
+    m: i64,
+    k: i64,
+    n: i64,
+}
+
+// Pure integer indexing contract formally verifiable via `isurus prove --emit-smt2`.
+// Matches row-major flat indexing in `wgsl/matmul.wgsl`:
+//   A[row * k + i], B[i * n + col], C[row * n + col].
+pub fn matmul_index(row: i64, col: i64, stride: i64) -> i64
+    uses []
+    pre row >= 0 && col >= 0 && stride >= 1 && col < stride
+    post (out) => out >= 0 && out >= row * stride
+{
+    return row * stride + col
+}
+
+// Pure integer workgroup tile count contract formally verifiable via `isurus prove --emit-smt2`.
+pub fn matmul_tile_count(n: i64, tile_size: i64) -> i64
+    uses []
+    pre n >= 1 && tile_size >= 1
+    post (out) => out >= 1 && out * tile_size >= n
+{
+    return (n + tile_size - 1) / tile_size
+}
+
+// Deterministic K=4 dot-product cell with explicit sequential left-to-right accumulation.
+// Matches `wgsl/matmul.wgsl` inner loop (`acc = acc + a * b`) with no reassociation.
+pub fn matmul_cell(
+    a0: f64, a1: f64, a2: f64, a3: f64,
+    b0: f64, b1: f64, b2: f64, b3: f64,
+) -> f64
+    uses []
+    post (out) => out == ((((0.0 + a0 * b0) + a1 * b1) + a2 * b2) + a3 * b3)
+{
+    let acc0: f64 = 0.0
+    let acc1: f64 = acc0 + a0 * b0
+    let acc2: f64 = acc1 + a1 * b1
+    let acc3: f64 = acc2 + a2 * b2
+    let acc4: f64 = acc3 + a3 * b3
+    return acc4
+}
+
+// Deterministic ReLU activation kernel matching `wgsl/relu.wgsl`.
+pub fn relu_f64(x: f64) -> f64
+    uses []
+    post (out) => out >= 0.0 && out >= x
+{
+    if x > 0.0 {
+        return x
+    }
+    return 0.0
+}
+
+// Pure deterministic Newton-Raphson square root (zero libm drift).
+// Matches `det_sqrt` in `wgsl/layernorm.wgsl` (fixed 12 iterations).
+pub fn det_sqrt_f64(x: f64, iters: i64) -> f64
+    uses []
+    pre x >= 0.0 && iters >= 1
+    post (out) => out >= 0.0
+{
+    if x == 0.0 {
+        return 0.0
+    }
+    let mut g: f64 = x
+    if g < 1.0 {
+        g = 1.0
+    }
+    let mut i: i64 = 0
+    while i < iters {
+        g = 0.5 * (g + x / g)
+        i = i + 1
+    }
+    return g
+}
+
+// Deterministic LayerNorm element step matching `wgsl/layernorm.wgsl`.
+// Computes: gamma * ((x - mean) / sqrt(variance + eps)) + beta.
+pub fn layer_norm_step(
+    x: f64,
+    mean: f64,
+    variance: f64,
+    eps: f64,
+    gamma: f64,
+    beta: f64,
+) -> f64
+    uses []
+    pre variance >= 0.0 && eps > 0.0
+{
+    let std: f64 = det_sqrt_f64(variance + eps, 12)
+    let norm: f64 = (x - mean) / std
+    return gamma * norm + beta
+}
+
+// Deterministic shifted exponential for non-positive arguments z <= 0.
+// Uses (1 + (-z) / 64)^(-64) via 6 squarings: strictly in (0, 1],
+// monotonic, and uses only `+`, `*`, `/` (zero transcendental `exp()` drift).
+pub fn det_exp_nonpos(z: f64) -> f64
+    uses []
+    pre z <= 0.0
+    post (out) => out > 0.0 && out <= 1.0
+{
+    let u: f64 = -z
+    let mut b: f64 = 1.0 + u / 64.0
+    b = b * b // ^2
+    b = b * b // ^4
+    b = b * b // ^8
+    b = b * b // ^16
+    b = b * b // ^32
+    b = b * b // ^64
+    return 1.0 / b
+}
+
+// Deterministic 4-element softmax denominator with max-subtraction stability.
+// Requires `max_val` to be an upper bound on all inputs; guarantees strictly
+// positive bounded denominator in (0, 4].
+pub fn softmax_denom(
+    x0: f64,
+    x1: f64,
+    x2: f64,
+    x3: f64,
+    max_val: f64,
+) -> f64
+    uses []
+    pre max_val >= x0 && max_val >= x1 && max_val >= x2 && max_val >= x3
+    post (out) => out > 0.0 && out <= 4.0
+{
+    let e0: f64 = det_exp_nonpos(x0 - max_val)
+    let e1: f64 = det_exp_nonpos(x1 - max_val)
+    let e2: f64 = det_exp_nonpos(x2 - max_val)
+    let e3: f64 = det_exp_nonpos(x3 - max_val)
+    return (((e0 + e1) + e2) + e3)
+}
+
+// Built-in pure tests
+pub fn test_matmul_index_contract() -> unit
+    uses []
+{
+    assert(matmul_index(0, 0, 4) == 0)
+    assert(matmul_index(2, 3, 4) == 11)
+    assert(matmul_tile_count(10, 4) == 3)
+    assert(matmul_tile_count(8, 4) == 2)
+}
+
+pub fn test_matmul_cell_exact() -> unit
+    uses []
+{
+    let dot: f64 = matmul_cell(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)
+    assert(dot == 70.0)
+}
+
+pub fn test_relu_f64_contract() -> unit
+    uses []
+{
+    assert(relu_f64(-3.5) == 0.0)
+    assert(relu_f64(0.0) == 0.0)
+    assert(relu_f64(4.25) == 4.25)
+}
+
+pub fn test_layer_norm_step_basic() -> unit
+    uses []
+{
+    // (x=3.0, mean=1.0, var=4.0, eps=0.0 -> use tiny eps) -> std ~ 2.0 -> norm ~ 1.0
+    let y: f64 = layer_norm_step(3.0, 1.0, 4.0, 0.000001, 2.0, 0.5)
+    assert(f64_abs(y - 2.5) < 0.001)
+}
+
+pub fn test_softmax_denom_bounds() -> unit
+    uses []
+{
+    let d: f64 = softmax_denom(1.0, 1.0, 1.0, 1.0, 1.0)
+    assert(f64_abs(d - 4.0) < 0.000001)
+    let d2: f64 = softmax_denom(0.0, 1.0, 2.0, 3.0, 3.0)
+    assert(d2 > 1.0 && d2 <= 4.0)
+}
