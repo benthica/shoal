@@ -3,8 +3,19 @@ name: CI
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'assets/**'
+      - '**.md'
+      - 'LICENSE'
   pull_request:
     branches: [ main ]
+    paths-ignore:
+      - 'docs/**'
+      - 'assets/**'
+      - '**.md'
+      - 'LICENSE'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -16,12 +27,15 @@ concurrency:
 jobs:
   verify-shoal:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       ASAN_OPTIONS: "detect_leaks=1:halt_on_error=1"
       UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
     steps:
       - uses: actions/checkout@v4
+      - uses: benthica/setup-isurus@main
+        with:
+          version: latest
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/cache@v4
         with:
@@ -32,17 +46,12 @@ jobs:
           key: ${{ runner.os }}-naga-z3-tools-v1
       - name: Install z3 & naga-cli
         run: |
-          sudo apt-get update && sudo apt-get install -y z3
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends z3
           if ! command -v naga >/dev/null 2>&1; then
             cargo install naga-cli --locked
           fi
           z3 --version
           naga --version
-      - name: Build Isurus compiler from benthica/isurus
-        run: |
-          git clone --depth 1 https://github.com/benthica/isurus.git /tmp/isurus
-          cargo build --manifest-path /tmp/isurus/Cargo.toml --release --locked
-          echo "/tmp/isurus/target/release" >> "$GITHUB_PATH"
       - name: Validate WGSL shaders with naga
         run: |
           for f in wgsl/*.wgsl; do
