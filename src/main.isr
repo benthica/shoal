@@ -38,6 +38,10 @@ fn main() -> i64
     }
     let tamper_ok: bool = checkpoint_verify(tampered)
 
+    print(" ╔═╗ ╦ ╦ ╔═╗ ╔═╗ ╦  ")
+    print(" ╚═╗ ╠═╣ ║ ║ ╠═╣ ║  ")
+    print(" ╚═╝ ╩ ╩ ╚═╝ ╩ ╩ ╩═╝  v0.3")
+    print(" ──────────────────────────")
     print("=== Shoal Verifiable ML Proof (y = 2x + 1) ===")
     print(str_concat("initial_loss:   ", f64_to_str(loss0)))
     print(str_concat("final_loss:     ", f64_to_str(last.loss)))
