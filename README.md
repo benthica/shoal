@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/shoal_banner.jpg" width="100%" alt="Shoal — Deterministic, Verifiable ML in Isurus">
+  <img src="assets/brand/banner.jpg" width="100%" alt="Shoal — Deterministic, Verifiable ML in Isurus">
 </p>
 
 <h1 align="center">Shoal</h1>
