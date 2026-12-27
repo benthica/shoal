@@ -5,7 +5,7 @@ Verifies:
 1. Bit-exact IEEE-754 f64 CPU reference semantics matching `gpu_kernels.isr`.
 2. Bounded-epsilon IEEE-754 f32 WGSL shader semantics matching `wgsl/*.wgsl`.
 3. Static structural invariants on `gpu_kernels.isr` and `wgsl/*.wgsl`.
-4. Runs `isurus check` if `/tmp/rebrand_v3/isurus/target/release/isurus` exists.
+4. Runs `isurus check` if `isurus` from `PATH` exists.
 """
 
 from __future__ import annotations
@@ -15,12 +15,13 @@ import os
 import struct
 import subprocess
 import sys
+import shutil
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 ISR_FILE = BASE_DIR / "gpu_kernels.isr"
 WGSL_DIR = BASE_DIR / "wgsl"
-ISURUS_BIN = Path("/tmp/rebrand_v3/isurus/target/release/isurus")
+ISURUS_BIN = Path(shutil.which("isurus") or "isurus")
 
 
 def f32(x: float) -> float:

@@ -6,7 +6,7 @@
 
 1. **Pure deterministic math core**: Keep `src/shoal.isr` strictly pure (`uses []`) — never touch `Clock`, `Crypto.Rng`, `Net.*`, `FS.*`, or `Proc` so training stays bit-identical across Linux, macOS, and Windows.
 2. **Respect `isurus.toml` policy boundaries**:
-   - `allow = ["IO", "Clock"]`
+   - `allow = ["IO", "Clock", "Crypto.Rng"]`
    - `deny = ["Net.Http", "Net.Https", "Proc", "FFI", "FS.Write"]`
    - Fuzz baseline: `[fuzz] iters = 200`.
 3. **Contract-checked training & tamper-proof checkpoints**:
