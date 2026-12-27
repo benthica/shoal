@@ -77,7 +77,7 @@ python3 bench/bench_linear.py ./shoal_linear
 
 ## Quick Start
 
-Requires [`isurus`](https://github.com/benthica/isurus/releases/latest) (`v2.5.1+`) and a C99 compiler (`cc`, `clang`, `gcc`, or `zig cc`).
+Requires [`isurus`](https://github.com/benthica/isurus/releases/latest) (`v3.5.0+`) and a C99 compiler (`cc`, `clang`, `gcc`, or `zig cc`).
 
 ```sh
 # 1. Verify types, contracts, and zero-network/zero-shell policy (isurus.toml)
